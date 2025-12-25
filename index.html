@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Attendance</title>
+<script defer src="https://unpkg.com/face-api.js"></script>
+</head>
+<body>
+
+<h3>Employee Login</h3>
+<input id="empId" placeholder="Emp ID"><br><br>
+<input id="password" type="password" placeholder="Password"><br><br>
+
+<input type="file" id="photo" accept="image/*" capture="camera"><br><br>
+
+<button onclick="mark('IN')">IN</button>
+<button onclick="mark('OUT')">OUT</button>
+
+<script>
+const URL = "https://script.google.com/macros/s/AKfycbwom3csdvJNHlLpbcA0sfCUCrSxcJz0F9cNDZ9mqAKwbneCxpPpuvkk3uTemTgOUrrK0g/exec";
+let faceOK = false;
+
+async function loadModels(){
+  await faceapi.nets.tinyFaceDetector.loadFromUri(
+    "https://justadudewhohacks.github.io/face-api.js/models"
+  );
+}
+loadModels();
+
+photo.onchange = async () => {
+  const img = await faceapi.bufferToImage(photo.files[0]);
+  const det = await faceapi.detectSingleFace(
+    img, new faceapi.TinyFaceDetectorOptions()
+  );
+  faceOK = !!det;
+  if(!faceOK){
+    alert("Face nahi mila, dobara photo lo");
+    photo.value="";
+  }
+};
+
+function mark(type){
+  if(!faceOK){ alert("Face detect zaroori"); return; }
+
+  navigator.geolocation.getCurrentPosition(pos=>{
+    fetch(URL,{
+      method:"POST",
+      body:JSON.stringify({
+        empId: empId.value,
+        password: password.value,
+        type: type,
+        date: new Date().toISOString().slice(0,10),
+        time: new Date().toTimeString().slice(0,5),
+        lat: pos.coords.latitude,
+        lng: pos.coords.longitude
+      })
+    }).then(r=>r.text()).then(alert);
+  });
+}
+</script>
+
+</body>
+</html>
+
